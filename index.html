@@ -387,20 +387,25 @@ footer {
         <h1>视奸一只ywm？</h1>
     </header>
 
-    <section class="hero">
-        <div class="hero-decoration">✿</div>
+<section class="hero">
+    <div class="hero-decoration">✿</div>
 
-        <div class="hero-label">
-            <span class="dot"></span>
-            现在的ywm：
-        </div>
+    <div class="hero-label">
+        <span class="dot"></span>
+        现在的ywm：
+    </div>
 
-        <div class="hero-description" id="hero-description">
-            请稍等片刻。
-        </div>
-    </section>
+    <h2 id="hero-title">正在连接设备…</h2>
+
+    <div class="hero-description" id="hero-description">
+        请稍等片刻。
+    </div>
+
+    <div class="hero-note" id="hero-note"></div>
+</section>
 
     <div class="section-heading">
+        <h2>ywm的很多个设备</h2>
         <span class="section-number">01 — 03</span>
     </div>
 
@@ -412,10 +417,6 @@ footer {
 
     <footer>
         <div class="flower">✿</div>
-
-        <div class="quote">
-            Life happens between the pixels.
-        </div>
 
         <div class="copyright">
             Made by github@sinebaii.<br>
@@ -592,8 +593,8 @@ function getDisplay(device) {
 
     const display = {
         status: status,
-        label: "状态未知",
-        app: "暂无活动",
+        label: "锁屏了",
+        app: "没玩这个",
         activity: "暂无有效状态上报",
         time: timeAgo(data.updated_at),
         duration: ""
@@ -641,7 +642,7 @@ function getDisplay(device) {
 
         case "inactive":
             display.label = "休息中";
-            display.app = "暂无活动";
+            display.app = "没玩这个";
             display.activity = "当前没有检测到活动";
             break;
 
@@ -695,7 +696,7 @@ function renderDevices() {
 
                     <div class="device-info">
                         <div class="device-name">
-                            ${escapeHTML(DEVICE_DISPLAY_NAMES[device] || device))}
+                            ${escapeHTML(DEVICE_DISPLAY_NAMES[device] || device)}
                         </div>
 
                         <div class="app-name">
