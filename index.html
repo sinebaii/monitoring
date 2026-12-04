@@ -1,0 +1,495 @@
+ <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring | 我的实时状态</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #111318;
+            color: #f1f5f9;
+            font-family: -apple-system, BlinkMacSystemFont,
+                         "PingFang SC", sans-serif;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 60px 24px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .eyebrow {
+            font-size: 12px;
+            letter-spacing: 2px;
+            color: #94a3b8;
+        }
+
+        .live {
+            font-size: 12px;
+            color: #4ade80;
+        }
+
+        h1 {
+            font-size: 42px;
+            letter-spacing: -2px;
+            margin: 24px 0 8px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 32px;
+        }
+
+        .activity-card {
+            background: #1c2028;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .activity-label {
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: #94a3b8;
+        }
+
+        #current-activity {
+            font-size: 24px;
+            margin: 16px 0 8px;
+        }
+
+        #current-device {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .device-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px;
+            border: 1px solid #303640;
+            border-radius: 14px;
+            margin-bottom: 12px;
+        }
+
+        .device-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: #242932;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+            flex-shrink: 0;
+        }
+
+        .device-info {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .device-name {
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .device-app {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .device-status {
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .active {
+            color: #4ade80;
+        }
+
+        .idle {
+            color: #fbbf24;
+        }
+
+        .inactive {
+            color: #64748b;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid #303640;
+            color: #64748b;
+            font-size: 12px;
+            line-height: 2;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 36px 18px;
+            }
+
+            h1 {
+                font-size: 36px;
+            }
+
+            .device-card {
+                padding: 16px;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <span class="eyebrow">PERSONAL LIVE STATUS</span>
+        <span class="live" id="connection-status">
+            ● CONNECTING
+        </span>
+    </div>
+
+    <h1>Monitoring.</h1>
+
+    <div class="subtitle">
+        此刻，我正在做什么？
+    </div>
+
+    <div class="activity-card">
+        <div class="activity-label">CURRENT ACTIVITY</div>
+
+        <div id="current-activity">
+            正在获取状态……
+        </div>
+
+        <div id="current-device"></div>
+    </div>
+
+    <div id="devices"></div>
+
+    <div class="footer">
+        <div id="last-updated">等待数据更新</div>
+        <div>Powered by GitHub Pages & Supabase</div>
+    </div>
+
+</div>
+
+<script>
+
+    // 1. 连接 Supabase
+
+    const SUPABASE_URL =
+        "https://uaocgqsohcpofsnocamc.supabase.co";
+
+    const SUPABASE_KEY =
+        "sb_publishable_aki2TMk7bE-vZhQR4O_trg_smpf0wkm";
+
+    const db = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+
+    // 2. 设备配置
+
+    const deviceOrder = [
+        "MacBook",
+        "iPhone",
+        "iPad"
+    ];
+
+    const deviceIcons = {
+        MacBook: "💻",
+        iPhone: "📱",
+        iPad: "▣"
+    };
+
+    let deviceData = [];
+    let loading = false;
+
+
+    // 3. 判断设备状态
+
+    function getDeviceStatus(device) {
+
+        if (!device) {
+            return "unknown";
+        }
+
+        // Mac 超过 30 秒没有心跳，
+        // 不再显示为正在使用。
+
+        if (device.device === "MacBook") {
+
+            const elapsed =
+                Date.now() -
+                new Date(device.updated_at).getTime();
+
+            if (elapsed > 30000) {
+                return "unknown";
+            }
+        }
+
+        return device.status || "unknown";
+    }
+
+
+    // 4. 状态文字
+
+    function getStatusLabel(status) {
+
+        const labels = {
+            active: "使用中",
+            idle: "空闲",
+            locked: "已锁屏",
+            offline: "离线",
+            inactive: "未活跃",
+            unknown: "未知",
+            private: "私人事务"
+        };
+
+        return labels[status] || "未知";
+    }
+
+
+    // 5. 创建网页元素
+
+    function createElement(tag, className, content) {
+
+        const element = document.createElement(tag);
+
+        element.className = className;
+
+        if (content !== undefined) {
+            element.textContent = content;
+        }
+
+        return element;
+    }
+
+
+    // 6. 渲染设备卡片
+
+    function renderDevices() {
+
+        const container =
+            document.getElementById("devices");
+
+        container.replaceChildren();
+
+        const activeDevices = [];
+
+        deviceOrder.forEach(name => {
+
+            const device = deviceData.find(
+                item => item.device === name
+            );
+
+            const status = getDeviceStatus(device);
+
+            if (status === "active" && device) {
+                activeDevices.push(device);
+            }
+
+            const card =
+                createElement("div", "device-card");
+
+            const icon = createElement(
+                "div",
+                "device-icon",
+                deviceIcons[name]
+            );
+
+            const info =
+                createElement("div", "device-info");
+
+            const deviceName = createElement(
+                "div",
+                "device-name",
+                name
+            );
+
+            let appText = "暂无活动";
+
+            if (status === "active" && device.app) {
+                appText = "正在使用 " + device.app;
+            } else if (status === "private") {
+                appText = "活动已隐藏";
+            } else if (status === "unknown") {
+                appText = "暂无有效状态上报";
+            }
+
+            const app = createElement(
+                "div",
+                "device-app",
+                appText
+            );
+
+            const statusClass =
+                status === "active" ? "active" :
+                status === "idle" ? "idle" :
+                "inactive";
+
+            const statusElement = createElement(
+                "div",
+                "device-status " + statusClass,
+                "● " + getStatusLabel(status)
+            );
+
+            info.append(deviceName, app);
+
+            card.append(icon, info, statusElement);
+
+            container.appendChild(card);
+        });
+
+
+        // 7. 更新顶部活动推测
+
+        const activityElement =
+            document.getElementById("current-activity");
+
+        const deviceElement =
+            document.getElementById("current-device");
+
+        if (activeDevices.length > 0) {
+
+            activeDevices.sort((a, b) =>
+                new Date(b.updated_at) -
+                new Date(a.updated_at)
+            );
+
+            const current = activeDevices[0];
+
+            activityElement.textContent =
+                current.activity || "正在使用电子设备";
+
+            deviceElement.textContent =
+                current.device + " · " +
+                (current.app || "未知应用");
+
+        } else {
+
+            activityElement.textContent =
+                "暂无已知活动";
+
+            deviceElement.textContent =
+                "等待设备上报状态";
+        }
+    }
+
+
+    // 8. 从数据库获取数据
+
+    async function loadStatus() {
+
+        if (loading) return;
+
+        loading = true;
+
+        try {
+
+            const { data, error } = await db
+                .from("device_status")
+                .select("*");
+
+            if (error) {
+                throw error;
+            }
+
+            deviceData = data || [];
+
+            renderDevices();
+
+            document.getElementById(
+                "connection-status"
+            ).textContent = "● LIVE";
+
+            document.getElementById(
+                "connection-status"
+            ).style.color = "#4ade80";
+
+            document.getElementById(
+                "last-updated"
+            ).textContent =
+                "最近同步：" +
+                new Date().toLocaleTimeString("zh-CN");
+
+        } catch (error) {
+
+            console.error("数据库连接失败：", error);
+
+            document.getElementById(
+                "connection-status"
+            ).textContent = "● DISCONNECTED";
+
+            document.getElementById(
+                "connection-status"
+            ).style.color = "#f87171";
+
+        } finally {
+
+            loading = false;
+        }
+    }
+
+
+    // 9. 订阅实时数据库变化
+
+    db.channel("monitoring-realtime")
+        .on(
+            "postgres_changes",
+            {
+                event: "*",
+                schema: "public",
+                table: "device_status"
+            },
+            () => {
+                loadStatus();
+            }
+        )
+        .subscribe();
+
+
+    // 10. 初始化及定时刷新
+
+    renderDevices();
+
+    loadStatus();
+
+    // 每 15 秒重新读取一次数据库，
+    // 作为实时订阅的备用机制。
+
+    setInterval(loadStatus, 15000);
+
+    // 每秒重新判断设备是否超时。
+
+    setInterval(renderDevices, 1000);
+
+</script>
+
+</body>
+</html>
