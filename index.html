@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f7f2e6">
-<title>Where is ywm?</title>
+<title>视奸一只ywm?</title>
 
 <style>
 :root {
@@ -148,11 +148,7 @@ h1 {
 }
 
 .hero-note {
-    border-top: 1px solid var(--border);
-    margin-top: 24px;
-    padding-top: 16px;
-    font-size: 12px;
-    color: var(--muted);
+   display: none;
 }
 
 .section-heading {
@@ -388,15 +384,7 @@ footer {
     </div>
 
     <header>
-        <div class="eyebrow">
-            A little glimpse into my life.
-        </div>
-
-        <h1>Where is ywm?</h1>
-
-        <div class="subtitle">
-            此刻，我在数字世界的某个角落。
-        </div>
+        <h1>视奸一只ywm？</h1>
     </header>
 
     <section class="hero">
@@ -404,29 +392,21 @@ footer {
 
         <div class="hero-label">
             <span class="dot"></span>
-            此刻的我
+            现在的ywm：
         </div>
-
-        <h2 id="hero-title">正在寻找我的数字足迹…</h2>
 
         <div class="hero-description" id="hero-description">
             请稍等片刻。
         </div>
-
-        <div class="hero-note" id="hero-note">
-            每一个平凡的瞬间，都值得被记录。
-        </div>
     </section>
 
     <div class="section-heading">
-        <h2>我的数字足迹</h2>
         <span class="section-number">01 — 03</span>
     </div>
 
     <section id="devices" class="devices"></section>
 
     <div class="notice">
-        MacBook 实时监测 · 移动设备事件上报<br>
         移动设备状态可能存在延迟，仅供参考。
     </div>
 
@@ -438,8 +418,8 @@ footer {
         </div>
 
         <div class="copyright">
-            Made with care by ywm.<br>
-            © 2026 · Personal Monitoring
+            Made by github@sinebaii.<br>
+            © 2026 · monitoring a ywm
         </div>
     </footer>
 
@@ -468,6 +448,11 @@ const DEVICE_NAMES = [
     "iPhone",
     "iPad"
 ];
+    const DEVICE_DISPLAY_NAMES = {
+    MacBook: "MacBook",
+    iPhone: "iphone18pm",
+    iPad: "iPad"
+};
 
 // MacBook：30 秒无心跳则状态未知
 const MAC_TIMEOUT = 30 * 1000;
@@ -710,7 +695,7 @@ function renderDevices() {
 
                     <div class="device-info">
                         <div class="device-name">
-                            ${escapeHTML(device)}
+                            ${escapeHTML(DEVICE_DISPLAY_NAMES[device] || device))}
                         </div>
 
                         <div class="app-name">
@@ -793,7 +778,8 @@ function renderHero() {
             : d.activity;
 
         description.textContent =
-            current + " · " + d.app;
+    (DEVICE_DISPLAY_NAMES[current] || current)
+    + " · " + d.app;
 
         note.textContent = d.status === "recent"
             ? "这是最近一次检测到的移动设备活动。"
@@ -803,7 +789,7 @@ function renderHero() {
     }
 
     if (loading) {
-        title.textContent = "正在寻找我的数字足迹…";
+        title.textContent = "正在链接ywm的很多个设备…";
         description.textContent = "请稍等片刻。";
         return;
     }
